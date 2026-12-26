@@ -117,7 +117,7 @@ func main() {
 		fmt.Printf("Ошибка вывода: %v \n", err)
 	}
 
-	usersSlice := []user{*user1, *user2, *user3}
+	usersSlice := []*user{user1, user2, user3}
 
 	for _, user := range usersSlice {
 		fmt.Printf("Пользователь: %s баланс %.2f \n", user.name, user.balance)
