@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 type user struct {
 	id      string
@@ -17,49 +20,6 @@ type transaction struct {
 type paymentSystem struct {
 	users            map[string]*user
 	transactionQueue []transaction
-}
-
-func (ps *paymentSystem) addUser(u *user) {
-
-	if ps.users == nil {
-		ps.users = make(map[string]*user)
-	}
-
-	ps.users[u.id] = u
-
-}
-
-func (ps *paymentSystem) addTransaction(trc transaction) {
-
-	ps.transactionQueue = append(ps.transactionQueue, trc)
-
-}
-
-func (ps *paymentSystem) processingTransaction(trc transaction) {
-	sender, ok := ps.users[trc.fromId]
-	if !ok {
-		fmt.Println("processingTransaction пользователь с таким ID не найден (sender)")
-		return
-	}
-
-	recipient, ok := ps.users[trc.toId]
-	if !ok {
-		fmt.Println("processingTransaction пользователь с таким ID не найден (recipient)")
-		return
-	}
-
-	errWithdraw := sender.Withdraw(trc.amount)
-	if errWithdraw != nil {
-		fmt.Printf("Ошибка %v", errWithdraw)
-		return
-	}
-
-	errDeposit := recipient.Deposit(trc.amount)
-	if errDeposit != nil {
-		fmt.Printf("Ошибка %v", errDeposit)
-		return
-	}
-
 }
 
 func (u *user) Deposit(amount float64) error {
@@ -85,6 +45,59 @@ func (u *user) Withdraw(amount float64) error {
 	}
 
 	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+}
+
+func (ps *paymentSystem) addUser(u *user) {
+
+	if ps.users == nil {
+		ps.users = make(map[string]*user)
+	}
+
+	ps.users[u.id] = u
+
+}
+
+func (ps *paymentSystem) addTransaction(trc transaction) {
+
+	ps.transactionQueue = append(ps.transactionQueue, trc)
+
+}
+
+func (ps *paymentSystem) processingTransaction(trc transaction) error {
+	sender, ok := ps.users[trc.fromId]
+	if !ok {
+		return fmt.Errorf("отправитель не найден %s \n", trc.fromId)
+	}
+
+	recipient, ok := ps.users[trc.toId]
+	if !ok {
+		return fmt.Errorf("получатель не найден %s \n", trc.toId)
+	}
+
+	errWithdraw := sender.Withdraw(trc.amount)
+	if errWithdraw != nil {
+		return errWithdraw
+	}
+
+	errDeposit := recipient.Deposit(trc.amount)
+	if errDeposit != nil {
+		return errDeposit
+	}
+
+	return nil
+}
+
+func (ps *paymentSystem) worker(ch <-chan transaction, wg *sync.WaitGroup) {
+
+	defer wg.Done()
+
+	for t := range ch {
+		processError := ps.processingTransaction(t)
+		if processError != nil {
+			fmt.Printf("worker ошибка %v", processError.Error())
+		}
+	}
+
 }
 
 func main() {
@@ -117,7 +130,7 @@ func main() {
 		fmt.Printf("Ошибка вывода: %v \n", err)
 	}
 
-	usersSlice := []user{*user1, *user2, *user3}
+	usersSlice := []*user{user1, user2, user3}
 
 	for _, user := range usersSlice {
 		fmt.Printf("Пользователь: %s баланс %.2f \n", user.name, user.balance)
@@ -139,7 +152,23 @@ func main() {
 	ps.addTransaction(trc2)
 	ps.addTransaction(trc3)
 
-	for _, val := range ps.transactionQueue {
-		ps.processingTransaction(val)
+	//v3
+
+	var wg sync.WaitGroup
+	ch := make(chan transaction, len(ps.transactionQueue))
+
+	//создаём 3 воркера
+	for i := 0; i < 3; i++ {
+		wg.Add(1)
+		go ps.worker(ch, &wg)
 	}
+
+	//передача транзакций, ведь у нас канал пустой
+	for _, t := range ps.transactionQueue {
+		ch <- t
+	}
+
+	close(ch)
+	wg.Wait()
+
 }
