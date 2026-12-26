@@ -146,7 +146,8 @@ func main() {
 
 	trc1 := transaction{"1", "3", 5400}
 	trc2 := transaction{"1", "2", 250}
-	trc3 := transaction{"2", "4", 1600}
+	trc3 := transaction{"2", "1", 1600}
+	trc4 := transaction{"1", "2", 1600}
 
 	ps := &paymentSystem{}
 
@@ -157,6 +158,7 @@ func main() {
 	ps.addTransaction(trc1)
 	ps.addTransaction(trc2)
 	ps.addTransaction(trc3)
+	ps.addTransaction(trc4)
 
 	//v3
 
@@ -176,5 +178,11 @@ func main() {
 
 	close(ch)
 	wg.Wait()
+
+	usersSlice = []*user{user1, user2, user3}
+
+	for _, user := range usersSlice {
+		fmt.Printf("Пользователь: %s баланс %.2f \n", user.name, user.balance)
+	}
 
 }
