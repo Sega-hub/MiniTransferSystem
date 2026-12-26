@@ -9,6 +9,7 @@ type user struct {
 	id      string
 	name    string
 	balance float64
+	mu      sync.Mutex
 }
 
 type transaction struct {
@@ -24,6 +25,9 @@ type paymentSystem struct {
 
 func (u *user) Deposit(amount float64) error {
 
+	u.mu.Lock()
+	defer u.mu.Unlock()
+
 	if amount > 0 {
 		u.balance += amount
 		return nil
@@ -34,6 +38,9 @@ func (u *user) Deposit(amount float64) error {
 }
 
 func (u *user) Withdraw(amount float64) error {
+
+	u.mu.Lock()
+	defer u.mu.Unlock()
 
 	if amount > 0 {
 		if u.balance >= amount {
@@ -103,10 +110,9 @@ func (ps *paymentSystem) worker(ch <-chan transaction, wg *sync.WaitGroup) {
 func main() {
 
 	//v1
-
-	user1 := &user{"1", "ivan", 5000}
-	user2 := &user{"2", "alex", 1267}
-	user3 := &user{"3", "fedor", 3299.99}
+	user1 := &user{"1", "ivan", 5000, sync.Mutex{}}
+	user2 := &user{"2", "alex", 1267, sync.Mutex{}}
+	user3 := &user{"3", "fedor", 3299.99, sync.Mutex{}}
 
 	if err := user1.Deposit(365.5); err != nil {
 		fmt.Printf("Ошибка депозита: %v \n", err)
