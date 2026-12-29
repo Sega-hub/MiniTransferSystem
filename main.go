@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 )
@@ -33,7 +34,7 @@ func (u *user) Deposit(amount float64) error {
 		return nil
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return errors.New("a negative or zero value")
 
 }
 
@@ -48,10 +49,10 @@ func (u *user) Withdraw(amount float64) error {
 			return nil
 		}
 
-		return fmt.Errorf("Недостаточно средств, ваш баланс %.2f \n", u.balance)
+		return errors.New("insufficient funds")
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return errors.New("a negative or zero value")
 }
 
 func (ps *paymentSystem) addUser(u *user) {
@@ -73,12 +74,12 @@ func (ps *paymentSystem) addTransaction(trc transaction) {
 func (ps *paymentSystem) processingTransaction(trc transaction) error {
 	sender, ok := ps.users[trc.fromId]
 	if !ok {
-		return fmt.Errorf("отправитель не найден %s \n", trc.fromId)
+		return fmt.Errorf("sender not found %s", trc.fromId)
 	}
 
 	recipient, ok := ps.users[trc.toId]
 	if !ok {
-		return fmt.Errorf("получатель не найден %s \n", trc.toId)
+		return fmt.Errorf("recipient not found %s", trc.toId)
 	}
 
 	errWithdraw := sender.Withdraw(trc.amount)
@@ -101,7 +102,7 @@ func (ps *paymentSystem) worker(ch <-chan transaction, wg *sync.WaitGroup) {
 	for t := range ch {
 		processError := ps.processingTransaction(t)
 		if processError != nil {
-			fmt.Printf("worker ошибка %v", processError.Error())
+			fmt.Printf("worker: %v", processError.Error())
 		}
 	}
 
@@ -115,25 +116,25 @@ func main() {
 	user3 := &user{"3", "fedor", 3299.99, sync.Mutex{}}
 
 	if err := user1.Deposit(365.5); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 	if err := user2.Deposit(175); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 	if err := user3.Deposit(199.99); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
 	if err := user1.Withdraw(31); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
 	if err := user2.Withdraw(735); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
 	if err := user3.Withdraw(82); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
 	usersSlice := []*user{user1, user2, user3}
