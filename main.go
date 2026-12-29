@@ -1,6 +1,9 @@
 package main
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 type user struct {
 	id      string
@@ -35,31 +38,28 @@ func (ps *paymentSystem) addTransaction(trc transaction) {
 
 }
 
-func (ps *paymentSystem) processingTransaction(trc transaction) {
+func (ps *paymentSystem) processingTransaction(trc transaction) error {
 	sender, ok := ps.users[trc.fromId]
 	if !ok {
-		fmt.Println("processingTransaction пользователь с таким ID не найден (sender)")
-		return
+		return fmt.Errorf("sender not found %s", trc.fromId)
 	}
 
 	recipient, ok := ps.users[trc.toId]
 	if !ok {
-		fmt.Println("processingTransaction пользователь с таким ID не найден (recipient)")
-		return
+		return fmt.Errorf("recipient not found %s", trc.toId)
 	}
 
 	errWithdraw := sender.Withdraw(trc.amount)
 	if errWithdraw != nil {
-		fmt.Printf("Ошибка %v", errWithdraw)
-		return
+		return fmt.Errorf("Withdraw error: %v", errWithdraw)
 	}
 
 	errDeposit := recipient.Deposit(trc.amount)
 	if errDeposit != nil {
-		fmt.Printf("Ошибка %v", errDeposit)
-		return
+		return fmt.Errorf("Deposit error: %v", errDeposit)
 	}
 
+	return nil
 }
 
 func (u *user) Deposit(amount float64) error {
@@ -69,7 +69,7 @@ func (u *user) Deposit(amount float64) error {
 		return nil
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return errors.New("a negative or zero value")
 
 }
 
@@ -81,10 +81,10 @@ func (u *user) Withdraw(amount float64) error {
 			return nil
 		}
 
-		return fmt.Errorf("Недостаточно средств, ваш баланс %.2f \n", u.balance)
+		return errors.New("insufficient funds")
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return errors.New("a negative or zero value")
 }
 
 func main() {
@@ -95,26 +95,26 @@ func main() {
 	user2 := &user{"2", "alex", 1267}
 	user3 := &user{"3", "fedor", 3299.99}
 
-	if err := user1.Deposit(365.5); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+	if err := user1.Deposit(360); err != nil {
+		fmt.Printf("%v \n", err)
 	}
 	if err := user2.Deposit(175); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 	if err := user3.Deposit(199.99); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
-	if err := user1.Withdraw(31); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+	if err := user1.Withdraw(6000); err != nil {
+		fmt.Printf("%v \n", err)
 	}
 
 	if err := user2.Withdraw(735); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("%v \n", err)
 	}
 
-	if err := user3.Withdraw(82); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+	if err := user3.Withdraw(2200); err != nil {
+		fmt.Printf("%v \n", err)
 	}
 
 	usersSlice := []*user{user1, user2, user3}
@@ -140,6 +140,13 @@ func main() {
 	ps.addTransaction(trc3)
 
 	for _, val := range ps.transactionQueue {
-		ps.processingTransaction(val)
+		if err := ps.processingTransaction(val); err != nil {
+			fmt.Printf("%v \n", err)
+		}
 	}
+
+	for _, user := range usersSlice {
+		fmt.Printf("Пользователь: %s баланс %.2f \n", user.name, user.balance)
+	}
+
 }
