@@ -15,7 +15,7 @@ func (u *user) Deposit(amount float64) error {
 		return nil
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return fmt.Errorf("a negative or zero value")
 }
 
 func (u *user) Withdraw(amount float64) error {
@@ -26,10 +26,10 @@ func (u *user) Withdraw(amount float64) error {
 			return nil
 		}
 
-		return fmt.Errorf("Недостаточно средств, пользователь %s ваш баланс %.2f \n", u.name, u.balance)
+		return fmt.Errorf("insufficient funds")
 	}
 
-	return fmt.Errorf("Значение отрицательное или ноль %.2f \n", amount)
+	return fmt.Errorf("a negative or zero value")
 }
 
 func (u *user) PrintBalance() {
@@ -41,33 +41,33 @@ func main() {
 	user2 := &user{"2", "alex", 1267}
 	user3 := &user{"3", "fedor", 3299.99}
 
-	if err := user1.Deposit(365.5); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+	if err := user1.Deposit(-50); err != nil {
+		fmt.Printf("Deposit error: %v \n", err)
 	}
 	user1.PrintBalance()
 
 	if err := user2.Deposit(175); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("Deposit error: %v \n", err)
 	}
 	user2.PrintBalance()
 
 	if err := user3.Deposit(199.99); err != nil {
-		fmt.Printf("Ошибка депозита: %v \n", err)
+		fmt.Printf("Deposit error: %v \n", err)
 	}
 	user3.PrintBalance()
 
 	if err := user1.Withdraw(31); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("Withdraw error: %v \n", err)
 	}
 	user1.PrintBalance()
 
 	if err := user2.Withdraw(735); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("Withdraw error: %v \n", err)
 	}
 	user2.PrintBalance()
 
 	if err := user3.Withdraw(82); err != nil {
-		fmt.Printf("Ошибка вывода: %v \n", err)
+		fmt.Printf("Withdraw error: %v \n", err)
 	}
 	user3.PrintBalance()
 
