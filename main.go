@@ -102,7 +102,7 @@ func (ps *paymentSystem) worker(ch <-chan transaction, wg *sync.WaitGroup) {
 	for t := range ch {
 		processError := ps.processingTransaction(t)
 		if processError != nil {
-			fmt.Printf("worker: %v", processError.Error())
+			fmt.Printf("worker: %v \n", processError.Error())
 		}
 	}
 
